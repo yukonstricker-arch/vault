@@ -1,0 +1,280 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; worker-src 'self'; style-src 'self'; img-src 'self' data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>vault · file encryption</title>
+<meta name="description" content="Encrypt files and text with AES-256-GCM and Argon2id, right in your browser. Nothing leaves your device.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='5' y='14' width='22' height='15' rx='3' fill='%233ddc97'/%3E%3Cpath d='M10 14v-4a6 6 0 0 1 12 0v4' fill='none' stroke='%233ddc97' stroke-width='3'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+<script type="module" src="app.js"></script>
+</head>
+<body>
+<a class="skip" href="#try">Skip to the demo</a>
+
+<header class="nav">
+  <div class="wrap nav-in">
+    <a class="logo" href="#top" aria-label="vault home">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><rect x="5" y="14" width="22" height="15" rx="3"/><path d="M10 14v-4a6 6 0 0 1 12 0v4"/></svg>
+      vault
+    </a>
+    <nav aria-label="Sections">
+      <a href="#try">Try it</a>
+      <a href="#inside">Inside a file</a>
+      <a href="#tamper">Tamper lab</a>
+      <a href="#cli">Command line</a>
+      <a class="gh" href="https://github.com/yukonstricker-arch/vault">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<main id="top">
+  <section class="hero wrap">
+    <p class="eyebrow">AES-256-GCM · Argon2id · runs on your device</p>
+    <h1>Lock anything with AES&#8209;256.<br><span class="grad">Right here in your browser.</span></h1>
+    <p class="lede">vault turns a password into a 256-bit key and seals your text or files so that no one can read them, and so any change is caught. This page uses the same file format as the command-line tool, and nothing you type ever leaves your device.</p>
+    <div class="cta">
+      <a class="btn primary" href="#try">Try it now</a>
+      <a class="btn ghost" href="#tamper">Break a file on purpose</a>
+    </div>
+
+    <div class="scramble" aria-label="Example: a sentence and its real AES-256-GCM ciphertext">
+      <div class="scr-row"><span class="scr-tag">plaintext</span><code id="scr-plain">meet at the old oak tree at noon</code></div>
+      <div class="scr-arrow" aria-hidden="true"><span></span></div>
+      <div class="scr-row"><span class="scr-tag lock">ciphertext</span><code id="scr-cipher" class="cipher">…</code></div>
+    </div>
+
+    <ul class="facts">
+      <li><strong>256-bit</strong><span>AES key, the size approved for US TOP SECRET data</span></li>
+      <li><strong>256 MiB</strong><span>of memory per password guess, which makes guessing slow</span></li>
+      <li><strong>0 bytes</strong><span>sent anywhere: this page's security policy blocks all network requests</span></li>
+    </ul>
+  </section>
+
+  <!-- =============================================================== demo -->
+  <section id="try" class="band">
+    <div class="wrap">
+      <h2>Try it</h2>
+      <p class="sub">Encrypt something, then switch to Decrypt and get it back. Files you make here open with the <a href="#cli">command-line tool</a> too.</p>
+
+      <div class="card demo">
+        <div class="tabs seg" data-seg="mode" role="tablist" aria-label="Encrypt or decrypt">
+          <button type="button" data-val="enc" aria-pressed="true">Encrypt</button>
+          <button type="button" data-val="dec" aria-pressed="false">Decrypt</button>
+        </div>
+
+        <!-- Encrypt -->
+        <div data-pane="mode:enc" class="pane">
+          <div class="field">
+            <div class="row-between">
+              <span class="label" id="enc-what">What to encrypt</span>
+              <div class="seg small" data-seg="enc-input" aria-labelledby="enc-what">
+                <button type="button" data-val="text" aria-pressed="true">Text</button>
+                <button type="button" data-val="file" aria-pressed="false">File</button>
+              </div>
+            </div>
+            <div data-pane="enc-input:text">
+              <textarea id="enc-text" rows="4" placeholder="Type a secret message…" aria-label="Text to encrypt"></textarea>
+            </div>
+            <div data-pane="enc-input:file" hidden>
+              <label class="drop" id="enc-drop">
+                <input type="file" id="enc-file" class="vh">
+                <span class="drop-icon" aria-hidden="true">⬆</span>
+                <span class="drop-main">Drop a file here or <u>choose one</u></span>
+                <span class="drop-sub" id="enc-file-name">Up to 256 MB. It stays on your device.</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="field">
+            <div class="row-between">
+              <span class="label" id="enc-keylbl">Lock it with</span>
+              <div class="seg small" data-seg="enc-key" aria-labelledby="enc-keylbl">
+                <button type="button" data-val="password" aria-pressed="true">Password</button>
+                <button type="button" data-val="keyfile" aria-pressed="false">Keyfile</button>
+              </div>
+            </div>
+            <div data-pane="enc-key:password">
+              <div class="pw-wrap">
+                <input type="password" id="enc-pw" autocomplete="new-password" placeholder="Password or passphrase" aria-label="Password">
+                <button type="button" class="pw-eye" data-eye="enc-pw" aria-label="Show password">Show</button>
+              </div>
+              <input type="password" id="enc-pw2" autocomplete="new-password" placeholder="Type it again" aria-label="Confirm password">
+              <div class="meter" aria-hidden="true"><span id="enc-meter"></span></div>
+              <div class="row-between wrap-ok">
+                <span class="hint" id="enc-strength" aria-live="polite">A passphrase of 5 or more random words is best.</span>
+                <button type="button" class="link" id="gen-pass">Make me a passphrase</button>
+              </div>
+              <label class="label-inline" for="enc-level">Strength setting</label>
+              <select id="enc-level">
+                <option value="standard">Standard: 256 MiB per guess, same as the command line</option>
+                <option value="light">Light: 64 MiB per guess, for phones and older devices</option>
+              </select>
+            </div>
+            <div data-pane="enc-key:keyfile" hidden>
+              <p class="hint">A keyfile is 32 random bytes, which can't be guessed at all. Lose it and the data is gone.</p>
+              <div class="btn-row">
+                <label class="btn small ghost"><input type="file" id="enc-keyfile" class="vh">Choose keyfile</label>
+                <button type="button" class="btn small ghost" id="gen-key">Generate and download a keyfile</button>
+              </div>
+              <span class="hint" id="enc-keyfile-name" aria-live="polite">No keyfile chosen.</span>
+            </div>
+          </div>
+
+          <button type="button" class="btn primary wide" id="enc-go">Encrypt</button>
+          <div class="result" id="enc-result" aria-live="polite"></div>
+        </div>
+
+        <!-- Decrypt -->
+        <div data-pane="mode:dec" class="pane" hidden>
+          <div class="field">
+            <div class="row-between">
+              <span class="label" id="dec-what">What to decrypt</span>
+              <div class="seg small" data-seg="dec-input" aria-labelledby="dec-what">
+                <button type="button" data-val="text" aria-pressed="true">Pasted text</button>
+                <button type="button" data-val="file" aria-pressed="false">.vault file</button>
+              </div>
+            </div>
+            <div data-pane="dec-input:text">
+              <textarea id="dec-text" rows="4" class="mono" placeholder="Paste the encrypted text from the Encrypt tab…" aria-label="Encrypted text"></textarea>
+            </div>
+            <div data-pane="dec-input:file" hidden>
+              <label class="drop" id="dec-drop">
+                <input type="file" id="dec-file" class="vh">
+                <span class="drop-icon" aria-hidden="true">🔒</span>
+                <span class="drop-main">Drop a .vault file here or <u>choose one</u></span>
+                <span class="drop-sub" id="dec-file-name">Made here or with vault.py.</span>
+              </label>
+            </div>
+            <p class="detect" id="dec-detect" aria-live="polite"></p>
+          </div>
+
+          <div class="field">
+            <span class="label">Unlock with</span>
+            <div data-pane="dec-key:password">
+              <div class="pw-wrap">
+                <input type="password" id="dec-pw" autocomplete="current-password" placeholder="Password" aria-label="Password">
+                <button type="button" class="pw-eye" data-eye="dec-pw" aria-label="Show password">Show</button>
+              </div>
+            </div>
+            <div data-pane="dec-key:keyfile" hidden>
+              <label class="btn small ghost"><input type="file" id="dec-keyfile" class="vh">Choose keyfile</label>
+              <span class="hint" id="dec-keyfile-name">No keyfile chosen.</span>
+            </div>
+          </div>
+
+          <button type="button" class="btn primary wide" id="dec-go">Decrypt</button>
+          <div class="result" id="dec-result" aria-live="polite"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- =============================================================== inside -->
+  <section id="inside">
+    <div class="wrap">
+      <h2>Inside a .vault file</h2>
+      <p class="sub">Every file starts with a 44-byte header, followed by sealed chunks. <span id="inside-src">This is a sample. Encrypt something above to see your own.</span></p>
+      <div class="card">
+        <div class="bytes" id="hdr-bytes" aria-hidden="true"></div>
+        <ol class="legend" id="hdr-legend"></ol>
+        <h3 class="mini">Chunks</h3>
+        <div class="chunks" id="chunk-map"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- =============================================================== tamper -->
+  <section id="tamper" class="band">
+    <div class="wrap">
+      <h2>Tamper lab</h2>
+      <p class="sub">Below is a real encrypted file, drawn one square per byte. Click any square to flip one bit, or use the buttons. Then try to decrypt it. vault refuses the whole file if even one bit is wrong.</p>
+      <div class="card">
+        <div class="lab-key" aria-hidden="true">
+          <span><i class="k-hdr"></i>Header</span>
+          <span><i class="k-ct"></i>Encrypted data</span>
+          <span><i class="k-tag"></i>Tag (the seal)</span>
+          <span><i class="k-flip"></i>Changed by you</span>
+        </div>
+        <div class="grid" id="lab-grid" aria-label="Bytes of the sample file. Use the buttons below to change it."></div>
+        <p class="hint" id="lab-hover" aria-hidden="true">Point at a square to see what it is.</p>
+        <div class="btn-row">
+          <button type="button" class="btn small ghost" id="lab-flip">Flip a random bit</button>
+          <button type="button" class="btn small ghost" id="lab-cut">Cut off the end</button>
+          <button type="button" class="btn small ghost" id="lab-swap">Swap chunks 0 and 1</button>
+          <button type="button" class="btn small ghost" id="lab-append">Add a byte at the end</button>
+          <button type="button" class="btn small ghost" id="lab-reset">Reset</button>
+        </div>
+        <ul class="changes" id="lab-changes" aria-live="polite"></ul>
+        <button type="button" class="btn primary" id="lab-go">Try to decrypt</button>
+        <div class="result" id="lab-result" aria-live="polite"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- =============================================================== how -->
+  <section id="how">
+    <div class="wrap">
+      <h2>How it works</h2>
+      <div class="steps">
+        <article class="card step">
+          <span class="num">1</span>
+          <h3>Password → key</h3>
+          <p>Argon2id mixes your password with a random salt, using 256 MiB of memory and 3 passes. The result is a 256-bit key. Each guess an attacker makes costs the same memory, so GPU guessing farms are slow.</p>
+        </article>
+        <article class="card step">
+          <span class="num">2</span>
+          <h3>Chunk and seal</h3>
+          <p>The data is split into 1 MiB chunks. Each one is encrypted with AES-256-GCM, which also adds a 16-byte tag. Each chunk's nonce includes its number and whether it's the last one.</p>
+        </article>
+        <article class="card step">
+          <span class="num">3</span>
+          <h3>Check everything</h3>
+          <p>The header is checked as part of every tag. Change a bit, reorder chunks, cut the file short or add to it, and a tag fails. vault then refuses to output anything.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- =============================================================== cli -->
+  <section id="cli" class="band">
+    <div class="wrap">
+      <h2>Use the command line</h2>
+      <p class="sub">For big files and scripts, use <a href="https://github.com/yukonstricker-arch/vault/blob/main/vault.py">vault.py</a>. It needs Python 3 and the <code>cryptography</code> package. It reads and writes the exact same files as this page.</p>
+      <div class="code-list">
+        <div class="code"><code>pip install cryptography</code><button type="button" class="copy" data-copy="pip install cryptography">Copy</button></div>
+        <div class="code"><code>python3 vault.py encrypt secret.pdf</code><button type="button" class="copy" data-copy="python3 vault.py encrypt secret.pdf">Copy</button></div>
+        <div class="code"><code>python3 vault.py decrypt secret.pdf.vault</code><button type="button" class="copy" data-copy="python3 vault.py decrypt secret.pdf.vault">Copy</button></div>
+        <div class="code"><code>python3 vault.py keygen my.key</code><button type="button" class="copy" data-copy="python3 vault.py keygen my.key">Copy</button></div>
+      </div>
+      <img class="shot" src="screenshot.png" alt="Terminal: vault encrypts note.txt, decrypts it back, then rejects a wrong password without writing any output." width="902" height="377" loading="lazy">
+    </div>
+  </section>
+
+  <!-- =============================================================== limits -->
+  <section id="limits">
+    <div class="wrap">
+      <h2>The honest part</h2>
+      <ul class="limits">
+        <li><strong>Your password is the weak point.</strong> AES-256 can't be broken, but a short password can be guessed. Use 5 or more random words.</li>
+        <li><strong>There is no recovery.</strong> Forget the password or lose the keyfile and the data is gone for good.</li>
+        <li><strong>Malware beats encryption.</strong> If your device is compromised, someone can read what you type before it's encrypted.</li>
+        <li><strong>No outside audit.</strong> No outside expert has reviewed this code. For high-stakes data, use an audited tool such as <a href="https://github.com/FiloSottile/age">age</a>.</li>
+        <li><strong>Browser limits.</strong> This page holds the whole file in memory, so it caps files at 256 MB. Use the command line for bigger ones.</li>
+      </ul>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <p>Everything on this page runs on your device. Its security policy forbids it from contacting any server.</p>
+    <p><a href="https://github.com/yukonstricker-arch/vault">Source on GitHub</a> · Argon2id by <a href="https://github.com/Daninet/hash-wasm">hash-wasm</a> (MIT)</p>
+  </div>
+</footer>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>
